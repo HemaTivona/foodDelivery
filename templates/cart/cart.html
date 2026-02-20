@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Cart</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            text-decoration: none;
+            border-radius: 5px;
+            color: white;
+            background-color: black;
+        }
+
+        .btn-danger {
+            background-color: red;
+        }
+
+        input[type="number"] {
+            width: 60px;
+            padding: 5px;
+        }
+
+        .total-box {
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🛒 My Cart</h1>
+
+{% if cart_items %}
+
+    {% for item in cart_items %}
+        <div class="card">
+
+            <h3>{{ item.food.name }}</h3>
+            <p>Price: ₹{{ item.food.price }}</p>
+            <p>Quantity: {{ item.quantity }}</p>
+            <p>Total: ₹{{ item.get_total_price }}</p>
+
+            <!-- Update Quantity -->
+            <form method="POST" action="{% url 'update_cart' item.id %}">
+                {% csrf_token %}
+                <label>Change Quantity:</label>
+                <input type="number" name="quantity" value="{{ item.quantity }}" min="1">
+                <button class="btn" type="submit">Save</button>
+            </form>
+
+            <br>
+
+            <!-- Remove Item -->
+            <a class="btn btn-danger" href="{% url 'remove_from_cart' item.id %}">
+                Remove
+            </a>
+
+        </div>
+    {% endfor %}
+
+    <div class="card total-box">
+        Grand Total: ₹{{ total_price }}
+    </div>
+
+    <a class="btn" href="{% url 'checkout' %}">
+        Proceed to Checkout
+    </a>
+
+{% else %}
+
+    <p>Your cart is empty 😔</p>
+    <a href="{% url 'home' %}" class="btn">🏠 Home</a>
+
+{% endif %}
+
+</body>
+</html>

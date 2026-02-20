@@ -1,0 +1,251 @@
+{% extends "home.html" %}
+
+{% block content %}
+<style>
+/* ================= MAIN CARD ================= */
+.restaurant-card {
+    max-width: 1100px;
+    margin: 40px auto;
+    background: #fff;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    font-family: "Segoe UI", sans-serif;
+}
+
+/* ================= RESTAURANT TOP ================= */
+.restaurant-top {
+    display: flex;
+    gap: 30px;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+/* LEFT IMAGE */
+.restaurant-image {
+    width: 45%;
+    height: 260px;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.restaurant-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* RIGHT INFO */
+.restaurant-info {
+    width: 55%;
+}
+
+.restaurant-info h2 {
+    font-size: 30px;
+    margin: 0 0 10px;
+}
+
+.restaurant-info p {
+    color: #555;
+    line-height: 1.6;
+    margin-bottom: 12px;
+}
+
+.rating-badge {
+    display: inline-block;
+    background: #ffc107;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 600;
+}
+
+/* ================= ADMIN ACTIONS ================= */
+.admin-actions {
+    margin: 25px 0;
+}
+
+.admin-actions a {
+    text-decoration: none;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    margin-right: 12px;
+    font-size: 14px;
+}
+
+.add-category { background: #007bff; }
+.add-food { background: #28a745; }
+
+/* ================= CATEGORY CARD ================= */
+.category-card {
+    margin-top: 25px;
+    background: #f9fafb;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #e5e5e5;
+}
+
+.category-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* ================= FOOD LIST ================= */
+.food-list {
+    list-style: none;
+    padding: 0;
+    margin-top: 15px;
+}
+
+.food-list li {
+    background: #fff;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #eee;
+}
+
+.food-price {
+    font-weight: bold;
+    color: #28a745;
+    margin-left: 8px;
+}
+
+/* ADD BUTTON */
+.add-btn {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.add-btn:hover {
+    background: #218838;
+}
+
+/* ================= BACK LINK ================= */
+.back-link {
+    display: inline-block;
+    margin-top: 30px;
+    text-decoration: none;
+    color: #555;
+    font-weight: 500;
+}
+
+/* ================= MOBILE FIX ================= */
+@media (max-width: 768px) {
+    .restaurant-top {
+        flex-direction: column;
+    }
+
+    .restaurant-image,
+    .restaurant-info {
+        width: 100%;
+    }
+
+    .restaurant-image {
+        height: 220px;
+    }
+}
+</style>
+
+<div class="restaurant-card">
+
+    <!-- RESTAURANT INFO -->
+    <div class="restaurant-top">
+
+        {% if restaurant.image %}
+        <div class="restaurant-image">
+            <img src="{{ restaurant.image.url }}" alt="{{ restaurant.name }}">
+        </div>
+        {% endif %}
+
+        <div class="restaurant-info">
+            <h2>{{ restaurant.name }}</h2>
+            <p>{{ restaurant.description }}</p>
+            <span class="rating-badge">⭐ {{ restaurant.rating }}</span>
+        </div>
+
+    </div>
+
+    <!-- ADMIN ACTIONS -->
+    {% if request.user.is_authenticated and request.user.profile.role == "admin" %}
+    <div class="admin-actions">
+        <a href="{% url 'add_category' restaurant.id %}" class="add-category">➕ Add Category</a>
+        <a href="{% url 'add_food_item' restaurant.id %}" class="add-food">➕ Add Food Item</a>
+    </div>
+    {% endif %}
+
+    <h3>🍽 Categories & Food Items</h3>
+
+    {% for category in categories %}
+    <div class="category-card">
+
+        <div class="category-header">
+            <h4>📂 {{ category.name }}</h4>
+
+            {% if request.user.is_authenticated and request.user.profile.role == "admin" %}
+            <div>
+                <a href="{% url 'update_category' category.id %}">✏️</a>
+                <form method="POST" action="{% url 'delete_category' category.id %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" onclick="return confirm('Delete this category?')">🗑</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if category.items.all %}
+        <ul class="food-list">
+            {% for food in category.items.all %}
+            <li>
+
+                <span>
+                    {{ food.name }}
+                    <span class="food-price">₹{{ food.price }}</span>
+                </span>
+
+                <!-- ADMIN CONTROLS -->
+                {% if request.user.is_authenticated and request.user.profile.role == "admin" %}
+                <span>
+                    <a href="{% url 'update_food_item' food.id %}">✏️</a>
+                    <form method="POST" action="{% url 'delete_food_item' food.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" onclick="return confirm('Delete this food item?')">🗑</button>
+                    </form>
+                </span>
+
+                <!-- CUSTOMER ADD TO CART -->
+                {% else %}
+                <form method="POST" action="{% url 'add_to_cart' food.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="add-btn">
+                        ➕ Add to Cart
+                    </button>
+                </form>
+                {% endif %}
+
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>No food items in this category.</p>
+        {% endif %}
+
+    </div>
+    {% empty %}
+    <p>No categories added yet.</p>
+    {% endfor %}
+
+    <a href="{% url 'home' %}" class="back-link">← Back to Home</a>
+
+</div>
+{% endblock %}

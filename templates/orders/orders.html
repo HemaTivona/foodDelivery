@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Orders</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+
+        .card {
+            border: 1px solid #ccc;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        .status { font-weight: bold; color: darkblue; }
+
+        .btn {
+            padding: 6px 12px;
+            background: black;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+        }
+
+        select, input, textarea {
+            padding: 6px;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        textarea { resize: vertical; }
+
+        .complaint-box {
+            margin-top: 15px;
+            padding: 15px;
+            border: 1px solid #dc3545;
+            border-radius: 6px;
+            background-color: #fff5f5;
+        }
+
+        .alert {
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📦 Orders Dashboard</h1>
+    <a href="{% url 'home' %}" class="btn">🏠 Home</a>
+</div>
+
+
+<!-- ================= MESSAGES ================= -->
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert 
+            {% if message.tags == 'success' %}alert-success
+            {% elif message.tags == 'error' %}alert-error
+            {% endif %}">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- ================= ORDER HISTORY ================= -->
+
+{% if orders %}
+    {% for order in orders %}
+
+        <div class="card">
+
+            <h3>Order #{{ order.id }}</h3>
+            <p><strong>Restaurant:</strong> {{ order.restaurant.name }}</p>
+            <p><strong>Total:</strong> ₹{{ order.total_price }}</p>
+            <p><strong>Status:</strong>
+                <span class="status">{{ order.get_status_display }}</span>
+            </p>
+            <p><strong>Date:</strong> {{ order.created_at }}</p>
+
+            <h4>Items:</h4>
+            <ul>
+                {% for item in order.items.all %}
+                    <li>
+                        {{ item.food.name }} -
+                        Qty: {{ item.quantity }} -
+                        ₹{{ item.price }}
+                    </li>
+                {% empty %}
+                    <li>No items found.</li>
+                {% endfor %}
+            </ul>
+
+            <!-- ================= COMPLAINT SECTION ================= -->
+
+            {% if request.user == order.user and order.status == "DELIVERED" %}
+
+                {% if not order.complaint_set.exists %}
+
+                    <div class="complaint-box">
+                        <h4>⚠ Raise Complaint</h4>
+
+                        <form method="POST" action="{% url 'raise_complaint' order.id %}">
+                            {% csrf_token %}
+                            <label>Subject:</label>
+                            <input type="text" name="subject" required>
+
+                            <label>Message:</label>
+                            <textarea name="message" rows="4" required></textarea>
+
+                            <br><br>
+                            <button type="submit" class="btn" style="background:#dc3545;">
+                                Submit Complaint
+                            </button>
+                        </form>
+                    </div>
+
+                {% else %}
+
+                    {% for complaint in order.complaint_set.all %}
+                        <div class="complaint-box">
+                            <h4>📩 Complaint Submitted</h4>
+                            <p><strong>Subject:</strong> {{ complaint.subject }}</p>
+                            <p><strong>Message:</strong> {{ complaint.message }}</p>
+                            <p><strong>Status:</strong> {{ complaint.status }}</p>
+                            <p><strong>Date:</strong> {{ complaint.created_at }}</p>
+                        </div>
+                    {% endfor %}
+
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+
+    {% empty %}
+        <div class="card">
+            <p>No orders found.</p>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- ================= SINGLE ORDER DETAIL ================= -->
+
+{% if order %}
+
+    <div class="card">
+
+        <h2>Order Detail - #{{ order.id }}</h2>
+
+        <p><strong>Restaurant:</strong> {{ order.restaurant.name }}</p>
+        <p><strong>Status:</strong>
+            <span class="status">{{ order.get_status_display }}</span>
+        </p>
+        <p><strong>Total:</strong> ₹{{ order.total_price }}</p>
+        <p><strong>Date:</strong> {{ order.created_at }}</p>
+
+        <h4>Items:</h4>
+        <ul>
+            {% for item in order.items.all %}
+                <li>
+                    {{ item.food.name }} -
+                    Qty: {{ item.quantity }} -
+                    ₹{{ item.price }}
+                </li>
+            {% empty %}
+                <li>No items found.</li>
+            {% endfor %}
+        </ul>
+
+        {% if request.user == order.user and order.status == "DELIVERED" %}
+
+            {% if not order.complaint_set.exists %}
+
+                <div class="complaint-box">
+                    <h4>⚠ Raise Complaint</h4>
+
+                    <form method="POST" action="{% url 'raise_complaint' order.id %}">
+                        {% csrf_token %}
+                        <label>Subject:</label>
+                        <input type="text" name="subject" required>
+
+                        <label>Message:</label>
+                        <textarea name="message" rows="4" required></textarea>
+
+                        <br><br>
+                        <button type="submit" class="btn" style="background:#dc3545;">
+                            Submit Complaint
+                        </button>
+                    </form>
+                </div>
+
+            {% else %}
+
+                {% for complaint in order.complaint_set.all %}
+                    <div class="complaint-box">
+                        <h4>📩 Complaint Submitted</h4>
+                        <p><strong>Subject:</strong> {{ complaint.subject }}</p>
+                        <p><strong>Message:</strong> {{ complaint.message }}</p>
+                        <p><strong>Status:</strong> {{ complaint.status }}</p>
+                        <p><strong>Date:</strong> {{ complaint.created_at }}</p>
+                    </div>
+                {% endfor %}
+
+            {% endif %}
+
+        {% endif %}
+
+        <br>
+        <a class="btn" href="{% url 'order_history' %}">Back</a>
+
+    </div>
+
+{% endif %}
+
+
+<script>
+    setTimeout(function() {
+        let alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            alert.style.display = 'none';
+        });
+    }, 3000);
+</script>
+
+</body>
+</html>
